@@ -21,6 +21,8 @@ def get_wiki_name_column(db: str) -> str:
     global wiki_dict
     if wiki_dict is None:
         wiki_dict = get_wiki_dict()
+    if db not in wiki_dict:
+        return f"[[mh:{db[:-4]}|{db}]]"
     wiki = wiki_dict[db]
     item_id = get_item_id_from_wiki(wiki)
     if item_id is None:
@@ -135,29 +137,37 @@ def list_wikis_by_meta_referrals():
     return str(a)
 
 
-def list_wikis_by_matomo_statistics():
+def fetch_matomo_data() -> list:
+    result = []
     day = date.today() - timedelta(days=7)
-    response = requests.post(
-        'https://analytics.wikitide.net/index.php',
-        params={
-            'module': 'API',
-            'format': 'json',
-            'method': 'MultiSites.getAllWithGroups',
-            'idSite': '1',
-            'filter_limit': '100',
-            'filter_offset': '0',
-            'filter_sort_column': 'nb_visits',
-            'format_metrics': '0',
-            'filter_sort_order': 'desc',
-            'showColumns': 'nb_pageviews,nb_visits',
-            'segment': '',
-            'period': 'week',
-            'date': f'{day}',
-        },
-        data={"token_auth": get_matomo_token(), },
-        headers=headers
-    )
-    data = response.json()
+    for offset in range(0, 500, 100):
+        response = requests.post(
+            'https://analytics.wikitide.net/index.php',
+            params={
+                'module': 'API',
+                'format': 'json',
+                'method': 'MultiSites.getAllWithGroups',
+                'idSite': '1',
+                'filter_limit': '100',
+                'filter_offset': str(offset),
+                'filter_sort_column': 'nb_visits',
+                'format_metrics': '0',
+                'filter_sort_order': 'desc',
+                'showColumns': 'nb_pageviews,nb_visits',
+                'segment': '',
+                'period': 'week',
+                'date': f'{day}',
+            },
+            data={"token_auth": get_matomo_token(), },
+            headers=headers
+        )
+        data = response.json()
+        result.extend(data['sites'])
+    return result
+
+
+def list_wikis_by_matomo_statistics():
+    data = fetch_matomo_data()
     a = Airium(base_indent="")
     with a.table(klass="wikitable sortable"):
         with a.tr():
@@ -166,11 +176,15 @@ def list_wikis_by_matomo_statistics():
             a.th(_t="Page views")
 
         # Skip Miraheze general
-        for v in data['sites'][1:]:
+        for v in data[1:]:
             db_name = v['label']
             visited = v['nb_visits']
             pageviews = v['nb_pageviews']
-            with a.tr():
+            style = None
+            # Check for signs of bot activity
+            if visited * 1.2 > pageviews:
+                style = 'background-color: var(--background-color-disabled, #dadde3)'
+            with a.tr(style=style):
                 a.td(_t=get_wiki_name_column(db_name))
                 a.td(_t=str(visited))
                 a.td(_t=str(pageviews))
