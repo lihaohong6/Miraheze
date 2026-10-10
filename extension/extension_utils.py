@@ -19,10 +19,11 @@ def get_table():
         result[group[0]] = group[1].replace(' ', '')
     return result
 
-def lower_to_upper(lower: str) -> str:
+def lower_to_upper(lower: str) -> str | None:
     table = get_table()
     if lower not in table:
-        raise RuntimeError()
+        print(f"{lower} is not found")
+        return None
     return table[lower]
 
 def main():
