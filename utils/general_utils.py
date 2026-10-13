@@ -214,6 +214,21 @@ def save_json_page(page: Page | str, obj, summary: str = "update json page"):
         page.save(summary=summary)
 
 
+def save_communities_page(page: str, text: str):
+    s = Site('communities', 'communities')
+    page = Page(s, page)
+    save_page(page, text)
+
+
+def save_page(page: Page | str, text: str, summary: str = "update page"):
+    if isinstance(page, str):
+        page = Page(site(), page)
+    if page.text.strip() == text.strip():
+        return
+    page.text = text
+    page.save(summary=summary)
+
+
 def throttle(seconds: float):
     import time
     def get_current_time_milli():
