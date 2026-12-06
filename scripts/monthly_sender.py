@@ -1,3 +1,4 @@
+import itertools
 from argparse import ArgumentParser
 
 from pywikibot import Page
@@ -35,7 +36,9 @@ def main():
                         type=str,
                         default="Automated delivery of [[Miraheze Monthly]]")
     args = parser.parse_args()
-    subscribers_page = Page(meta(), args.page)
+    m = meta()
+    m.login()
+    subscribers_page = Page(m, args.page)
     deliver_to_talk_page(subscribers_page, date=args.date, summary=args.summary)
     print_pings(subscribers_page)
 
@@ -48,7 +51,8 @@ def print_pings(page: Page) -> None:
         if p.namespace().id != 2:
             print(f"Error: {p.title()} is not in user NS.")
             continue
-    print("{{ping|" + "|".join(p.title(with_ns=False) for p in user_pages) + "}}")
+    for page_batch in itertools.batched(user_pages, 15):
+        print("{{ping|" + "|".join(p.title(with_ns=False) for p in page_batch) + "}}")
 
 
 def send_to_talk_pages(talk_pages: list[Page], text: str, summary: str, ping: bool = True) -> None:
