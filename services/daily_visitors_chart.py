@@ -13,7 +13,7 @@ COLUMN_SOURCES = {
 def build_rows(fields: list[str], sources: dict[str, dict[str, int]]) -> list[list]:
     unknown = set(fields) - {'date'} - sources.keys()
     if 'date' not in fields or unknown:
-        raise ValueError(f"Unsupported columns in {CHART_DATA_PAGE}: {fields}")
+        raise ValueError(f"Unsupported columns: {fields}")
     for name, source in sources.items():
         if not source:
             raise ValueError(f"No data available for column {name}")
