@@ -28,6 +28,8 @@ def fetch_wiki_extension_statistics(wikis: list[MirahezeWiki]) -> dict[str, Wiki
     response = response.json()['query']['wikiconfig']
     result: dict[str, WikiExtensionStatistics] = {}
     for row in response:
+        if 'extensions' not in row:
+            continue
         extensions = row['extensions']
         settings = row['settings']
         if len(settings) == 0:
